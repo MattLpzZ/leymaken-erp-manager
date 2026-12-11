@@ -1,9 +1,17 @@
 name: Deploy to Production
 
+# Este workflow solo se usa para el primer deploy o cambios de infraestructura.
+# Para cambios de código: usar scripts/deploy_frontend.py o scripts/deploy_backend.py
+
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
+  push:
+    paths:
+      - 'docker-compose.yml'
+      - 'frontend/Dockerfile'
+      - 'backend/Dockerfile'
+      - 'backend/docker/**'
+      - 'backend/database/migrations/**'
 
 jobs:
   deploy:
@@ -28,12 +36,12 @@ jobs:
               GIT_TERMINAL_PROMPT=0 git clone https://github.com/MattLpzZ/leymaken-erp-manager.git /opt/erp-manager
             fi
 
-            # 2. Docker compose up
+            # 2. Rebuild + restart
             cd /opt/erp-manager
             docker compose up -d --build
-            echo "Containers started"
+            echo "Containers rebuilt"
 
-            # 3. Cloudflare DNS
+            # 3. Cloudflare DNS (idempotent)
             if [ -n "$CF_TOKEN" ]; then
               ZONE_ID=$(curl -s "https://api.cloudflare.com/client/v4/zones?name=leymaken.com" \
                 -H "Authorization: Bearer $CF_TOKEN" | \
@@ -52,12 +60,10 @@ jobs:
               fi
             fi
 
-            # 4. Wait + migrate
-            echo "Waiting for backend..."
-            sleep 30
+            # 4. Migrate
+            sleep 20
             docker exec erp_manager_backend php artisan migrate --force && echo "Migrations done" || echo "Migration skipped"
 
-            echo ""
             echo "DEPLOY COMPLETE — https://erp-manager.leymaken.com"
             docker ps --filter name=erp_manager --format "  {{.Names}} -> {{.Status}}"
         env:
