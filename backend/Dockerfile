@@ -19,7 +19,7 @@ RUN composer require laravel/sanctum --no-interaction --no-scripts
 RUN composer dump-autoload --optimize --no-scripts
 
 # ── Stage 2: Production image ─────────────────────────────────────────────────
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache nginx supervisor libpng-dev libzip-dev zip git
 
