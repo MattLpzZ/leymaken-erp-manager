@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Loader2 } from 'lucide-react'
+import { Search, Loader2 } from 'lucide-react'
 import api from '@/api/client'
 import type { Cliente, ClienteStatus } from '@/types'
-import ClienteModal from '@/components/ClienteModal'
+import { useUIStore } from '@/stores/uiStore'
 
 const SUITE_BADGE: Record<string, string> = {
   commerce:     'badge-green',
@@ -19,14 +19,21 @@ export default function Clientes() {
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [search, setSearch]     = useState('')
   const [loading, setLoading]   = useState(true)
-  const [modal, setModal]       = useState(false)
   const navigate                = useNavigate()
+  const clienteModal            = useUIStore((s) => s.clienteModal)
+  const closeClienteModal       = useUIStore((s) => s.closeClienteModal)
 
+  const load = () =>
+    api.get('/clientes').then((r) => setClientes(r.data)).finally(() => setLoading(false))
+
+  useEffect(() => { load() }, [])
+
+  // Refresh list when modal closes after a creation
+  const prevModal = { current: clienteModal }
   useEffect(() => {
-    api.get('/clientes')
-      .then((r) => setClientes(r.data))
-      .finally(() => setLoading(false))
-  }, [])
+    if (prevModal.current && !clienteModal) load()
+    prevModal.current = clienteModal
+  }, [clienteModal])
 
   const filtered = clientes.filter((c) =>
     c.nombre.toLowerCase().includes(search.toLowerCase()) ||
@@ -46,10 +53,6 @@ export default function Clientes() {
             {clientes.length} empresas registradas
           </p>
         </div>
-        <button className="btn-primary" onClick={() => setModal(true)}>
-          <Plus size={13} strokeWidth={2.5} />
-          Nueva empresa
-        </button>
       </div>
 
       {/* Search */}
@@ -146,12 +149,6 @@ export default function Clientes() {
           </table>
         </div>
       )}
-
-      <ClienteModal
-        open={modal}
-        onClose={() => setModal(false)}
-        onCreated={(c) => setClientes((prev) => [c, ...prev])}
-      />
     </div>
   )
 }

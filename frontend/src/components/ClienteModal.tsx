@@ -6,7 +6,7 @@ import type { Suite, Cliente } from '@/types'
 interface Props {
   open: boolean
   onClose: () => void
-  onCreated: (c: Cliente) => void
+  onCreated?: (c: Cliente) => void
 }
 
 export default function ClienteModal({ open, onClose, onCreated }: Props) {
@@ -60,7 +60,7 @@ export default function ClienteModal({ open, onClose, onCreated }: Props) {
         plan:     form.plan,
         suite_id: form.suite_id !== '' ? Number(form.suite_id) : null,
       })
-      onCreated(data)
+      onCreated?.(data)
       onClose()
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
