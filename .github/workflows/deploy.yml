@@ -14,98 +14,29 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
-          password: ${{ secrets.VPS_PASSWORD }}
+          key: ${{ secrets.VPS_SSH_KEY }}
           command_timeout: 20m
-          envs: APP_KEY,DB_PASS
           script: |
             set -e
 
             # ── 1. Clone / pull ──────────────────────────────────
             if [ -d /opt/erp-manager/.git ]; then
-              cd /opt/erp-manager && git pull origin master
+              cd /opt/erp-manager && GIT_TERMINAL_PROMPT=0 git pull origin master
             else
               rm -rf /opt/erp-manager
-              git clone https://github.com/MattLpzZ/leymaken-erp-manager.git /opt/erp-manager
+              GIT_TERMINAL_PROMPT=0 git clone https://github.com/MattLpzZ/leymaken-erp-manager.git /opt/erp-manager
             fi
 
-            # ── 2. Cloudflare DNS (auto) ─────────────────────────
-            CF_TOKEN=$(docker exec leymaken_mysql mysql -u root -N -e \
-              "SELECT value FROM leymaken_hub.hub_settings WHERE \`key\`='CLOUDFLARE_TOKEN'" 2>/dev/null || echo "")
-            if [ -n "$CF_TOKEN" ]; then
-              ZONE_ID=$(curl -s "https://api.cloudflare.com/client/v4/zones?name=leymaken.com" \
-                -H "Authorization: Bearer $CF_TOKEN" | \
-                python3 -c "import sys,json; d=json.load(sys.stdin); print(d['result'][0]['id'] if d.get('result') else '')" 2>/dev/null)
-              if [ -n "$ZONE_ID" ]; then
-                EXISTS=$(curl -s "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?type=A&name=erp-manager.leymaken.com" \
-                  -H "Authorization: Bearer $CF_TOKEN" | python3 -c "import sys,json; print(len(json.load(sys.stdin).get('result',[])))" 2>/dev/null)
-                if [ "$EXISTS" = "0" ]; then
-                  curl -s -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" \
-                    -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
-                    -d '{"type":"A","name":"erp-manager","content":"217.77.7.129","ttl":1,"proxied":true}'
-                  echo "✓ DNS A record created"
-                else
-                  echo "✓ DNS already exists"
-                fi
-              fi
-            fi
-
-            # ── 3. MySQL DB ──────────────────────────────────────
-            docker exec leymaken_mysql mysql -u root -e "
-              CREATE DATABASE IF NOT EXISTS leymaken_erp_manager CHARACTER SET utf8mb4;
-              CREATE USER IF NOT EXISTS 'erp_manager'@'%' IDENTIFIED BY '$DB_PASS';
-              GRANT ALL ON leymaken_erp_manager.* TO 'erp_manager'@'%';
-              FLUSH PRIVILEGES;" 2>/dev/null || true
-            echo "✓ Database ready"
-
-            # ── 4. .env ──────────────────────────────────────────
-            cat > /opt/erp-manager/.env << ENVEOF
-            APP_NAME=Leymaken ERP Manager
-            APP_ENV=production
-            APP_DEBUG=false
-            APP_URL=https://erp-manager.leymaken.com
-            APP_KEY=$APP_KEY
-            DB_HOST=leymaken_mysql
-            DB_PORT=3306
-            DB_DATABASE=leymaken_erp_manager
-            DB_USERNAME=erp_manager
-            DB_PASSWORD=$DB_PASS
-            SANCTUM_STATEFUL_DOMAINS=erp-manager.leymaken.com
-            ENVEOF
-
-            # ── 5. Docker compose up ─────────────────────────────
+            # ── 2. Docker compose up ─────────────────────────────
             cd /opt/erp-manager
-            docker compose down --remove-orphans 2>/dev/null || true
             docker compose up -d --build
-            echo "✓ Containers started"
+            echo "Containers started"
 
-            # ── 6. Nginx proxy ───────────────────────────────────
-            cat > /etc/nginx/conf.d/erp-manager.leymaken.com.conf << 'NGINXEOF'
-            server {
-                listen 80;
-                server_name erp-manager.leymaken.com;
-                location / {
-                    proxy_pass http://127.0.0.1:8111;
-                    proxy_set_header Host $host;
-                    proxy_set_header X-Real-IP $remote_addr;
-                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto https;
-                }
-            }
-            NGINXEOF
-            nginx -t && nginx -s reload
-            echo "✓ Nginx configured"
-
-            # ── 7. Wait + migrate ────────────────────────────────
+            # ── 3. Wait + migrate ────────────────────────────────
             echo "Waiting for backend..."
-            sleep 25
-            docker exec erp_manager_backend php artisan migrate --force 2>/dev/null && echo "✓ Migrations done" || echo "Migration skipped (backend still starting)"
+            sleep 30
+            docker exec erp_manager_backend php artisan migrate --force && echo "Migrations done" || echo "Migration skipped"
 
             echo ""
-            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-            echo "DEPLOY COMPLETE"
-            echo "URL: https://erp-manager.leymaken.com"
-            docker ps --filter name=erp_manager --format "  {{.Names}} → {{.Status}}"
-            echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        env:
-          APP_KEY: ${{ secrets.ERP_MANAGER_APP_KEY }}
-          DB_PASS: ${{ secrets.ERP_MANAGER_DB_PASS }}
+            echo "DEPLOY COMPLETE — https://erp-manager.leymaken.com"
+            docker ps --filter name=erp_manager --format "  {{.Names}} -> {{.Status}}"
