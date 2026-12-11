@@ -1,0 +1,43 @@
+services:
+
+  # ── Frontend: React SPA + API proxy ────────────────────────────────────────
+  erp_manager_frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: erp_manager_frontend
+    restart: unless-stopped
+    ports:
+      - "8104:80"
+    depends_on:
+      - erp_manager_backend
+    networks:
+      - erp_manager_net
+
+  # ── Backend: Laravel 12 API (nginx + php-fpm) ──────────────────────────────
+  erp_manager_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: erp_manager_backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://erp-manager.leymaken.com
+      APP_KEY: ${APP_KEY}           # Set in Coolify env vars — run: php artisan key:generate --show
+      DB_HOST: leymaken_mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-leymaken_erp_manager}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SANCTUM_STATEFUL_DOMAINS: erp-manager.leymaken.com
+    networks:
+      - erp_manager_net
+      - leymaken_leymaken           # Shared network where leymaken_mysql lives
+
+networks:
+  erp_manager_net:
+    driver: bridge
+  leymaken_leymaken:
+    external: true                  # Already exists — created by soymatt-platform / hub
