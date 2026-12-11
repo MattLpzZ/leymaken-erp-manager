@@ -3,16 +3,23 @@ import { useNavigate } from 'react-router-dom'
 import { Search, Plus, Loader2 } from 'lucide-react'
 import api from '@/api/client'
 import type { Cliente, ClienteStatus } from '@/types'
+import ClienteModal from '@/components/ClienteModal'
 
 const SUITE_BADGE: Record<string, string> = {
-  commerce: 'badge-green', ecommerce: 'badge-green', construccion: 'badge-amber',
-  agrimensura: 'badge-teal', prestamos: 'badge-violet', gerencia: 'badge-amber', booking: 'badge-sky',
+  commerce:     'badge-green',
+  ecommerce:    'badge-green',
+  construccion: 'badge-amber',
+  agrimensura:  'badge-teal',
+  prestamos:    'badge-violet',
+  gerencia:     'badge-amber',
+  booking:      'badge-sky',
 }
 
 export default function Clientes() {
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [search, setSearch]     = useState('')
   const [loading, setLoading]   = useState(true)
+  const [modal, setModal]       = useState(false)
   const navigate                = useNavigate()
 
   useEffect(() => {
@@ -27,26 +34,26 @@ export default function Clientes() {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ fontSize: 21, fontWeight: 700, color: 'var(--text-1)', margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-1)', margin: 0, letterSpacing: '-0.5px' }}>
             Clientes
           </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '3px 0 0' }}>
             {clientes.length} empresas registradas
           </p>
         </div>
-        <button className="btn-primary" onClick={() => navigate('/clientes/nuevo')}>
+        <button className="btn-primary" onClick={() => setModal(true)}>
           <Plus size={13} strokeWidth={2.5} />
           Nueva empresa
         </button>
       </div>
 
       {/* Search */}
-      <div style={{ position: 'relative', maxWidth: 320 }}>
+      <div style={{ position: 'relative', maxWidth: 300 }}>
         <Search size={13} strokeWidth={1.75} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)' }} />
         <input
           className="input"
@@ -60,7 +67,7 @@ export default function Clientes() {
       {/* Table */}
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60 }}>
-          <Loader2 size={22} style={{ animation: 'spin 1s linear infinite', color: 'var(--text-3)' }} />
+          <Loader2 size={20} style={{ animation: 'spin 1s linear infinite', color: 'var(--text-3)' }} />
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -78,14 +85,19 @@ export default function Clientes() {
             </thead>
             <tbody>
               {filtered.map((c) => (
-                <tr key={c.id} className="table-row">
+                <tr
+                  key={c.id}
+                  className="table-row"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => navigate(`/clientes/${c.id}`)}
+                >
                   <td style={{ padding: '11px 20px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{
-                        width: 30, height: 30, borderRadius: '50%',
+                        width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
                         background: 'var(--surface-2)', border: '1px solid var(--border)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 11, fontWeight: 600, color: 'var(--text-2)', flexShrink: 0,
+                        fontSize: 10, fontWeight: 600, color: 'var(--text-2)',
                       }}>
                         {c.nombre.slice(0, 2).toUpperCase()}
                       </div>
@@ -104,7 +116,7 @@ export default function Clientes() {
                   <td style={{ padding: '11px 20px', color: 'var(--text-2)', fontFamily: 'monospace', fontSize: 12 }}>
                     {c.slug}.leymaken.com
                   </td>
-                  <td style={{ padding: '11px 20px', color: 'var(--text-2)', fontSize: 12 }}>
+                  <td style={{ padding: '11px 20px', color: 'var(--text-2)', fontSize: 12, textTransform: 'capitalize' }}>
                     {c.plan}
                   </td>
                   <td style={{ padding: '11px 20px' }}>
@@ -116,17 +128,17 @@ export default function Clientes() {
                   <td style={{ padding: '11px 20px' }}>
                     <StatusBadge status={c.status} />
                   </td>
-                  <td style={{ padding: '11px 20px', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-                      <button className="btn-ghost" onClick={() => navigate(`/clientes/${c.id}`)}>Ver</button>
-                    </div>
+                  <td style={{ padding: '11px 20px', textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                    <button className="btn-ghost" onClick={() => navigate(`/clientes/${c.id}`)}>
+                      Ver
+                    </button>
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-3)', fontSize: 13 }}>
-                    No se encontraron empresas
+                  <td colSpan={7} style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-3)', fontSize: 12 }}>
+                    {search ? `Sin resultados para "${search}"` : 'No hay empresas registradas'}
                   </td>
                 </tr>
               )}
@@ -134,13 +146,22 @@ export default function Clientes() {
           </table>
         </div>
       )}
+
+      <ClienteModal
+        open={modal}
+        onClose={() => setModal(false)}
+        onCreated={(c) => setClientes((prev) => [c, ...prev])}
+      />
     </div>
   )
 }
 
 function StatusBadge({ status }: { status: ClienteStatus }) {
   const map: Record<ClienteStatus, string> = {
-    activo: 'badge-green', trial: 'badge-amber', config: 'badge-blue', suspendido: 'badge-red',
+    activo:     'badge-green',
+    trial:      'badge-amber',
+    config:     'badge-blue',
+    suspendido: 'badge-red',
   }
   return <span className={`badge ${map[status]}`}>{status}</span>
 }
