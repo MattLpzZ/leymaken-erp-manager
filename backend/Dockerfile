@@ -10,6 +10,7 @@ COPY app/Http/Controllers/ app/Http/Controllers/
 COPY app/Models/ app/Models/
 COPY database/migrations/ database/migrations/
 COPY routes/api.php routes/api.php
+COPY bootstrap/app.php bootstrap/app.php
 COPY .env.example .env.example
 
 # Add Sanctum
