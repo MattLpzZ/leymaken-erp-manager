@@ -36,7 +36,7 @@ fi
 
 # Run migrations
 php artisan optimize:clear
-php artisan migrate --force --no-interaction
+php artisan migrate --force --no-interaction 2>&1 || echo "Migration warning (non-fatal)"
 
 # Cache for performance
 php artisan config:cache

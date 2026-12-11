@@ -16,9 +16,6 @@ COPY .env.example .env.example
 # Add Sanctum
 RUN composer require laravel/sanctum --no-interaction --no-scripts
 
-# Publish Sanctum migrations
-RUN php artisan vendor:publish --provider="Laravel\Sanctum\SanctumServiceProvider" --no-interaction 2>/dev/null || true
-
 # Optimized autoload
 RUN composer dump-autoload --optimize --no-scripts
 

@@ -60,3 +60,5 @@ jobs:
             echo ""
             echo "DEPLOY COMPLETE — https://erp-manager.leymaken.com"
             docker ps --filter name=erp_manager --format "  {{.Names}} -> {{.Status}}"
+        env:
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
