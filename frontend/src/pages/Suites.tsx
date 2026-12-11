@@ -38,7 +38,7 @@ export default function Suites() {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 1100 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
