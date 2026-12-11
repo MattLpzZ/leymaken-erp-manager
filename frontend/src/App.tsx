@@ -7,6 +7,7 @@ import Dashboard from '@/pages/Dashboard'
 import Suites from '@/pages/Suites'
 import Clientes from '@/pages/Clientes'
 import ClienteDetail from '@/pages/ClienteDetail'
+import ClienteNuevo from '@/pages/ClienteNuevo'
 
 function ProtectedLayout() {
   const token = useAuthStore((s) => s.token)
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/suites" element={<Suites />} />
           <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes/nuevo" element={<ClienteNuevo />} />
           <Route path="/clientes/:id" element={<ClienteDetail />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

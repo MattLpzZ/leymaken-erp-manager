@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Database, Key, Copy, RefreshCw, Eye, EyeOff, Loader2, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Database, Key, Copy, RefreshCw, Eye, EyeOff, Loader2, Plus, Trash2, AlertCircle } from 'lucide-react'
 import api from '@/api/client'
 import type { Cliente, ApiKey } from '@/types'
 
@@ -10,17 +10,20 @@ export default function ClienteDetail() {
   const { id }              = useParams<{ id: string }>()
   const navigate            = useNavigate()
   const [tab, setTab]       = useState<Tab>('general')
-  const [cliente, setCliente]     = useState<Cliente | null>(null)
-  const [apiKeys, setApiKeys]     = useState<ApiKey[]>([])
-  const [loading, setLoading]     = useState(true)
-  const [toggling, setToggling]   = useState(false)
+  const [cliente, setCliente]       = useState<Cliente | null>(null)
+  const [apiKeys, setApiKeys]       = useState<ApiKey[]>([])
+  const [loading, setLoading]       = useState(true)
+  const [notFound, setNotFound]     = useState(false)
+  const [toggling, setToggling]     = useState(false)
   const [generating, setGenerating] = useState(false)
-  const [newKey, setNewKey]       = useState<string | null>(null)
-  const [showKey, setShowKey]     = useState(false)
+  const [newKey, setNewKey]         = useState<string | null>(null)
+  const [showKey, setShowKey]       = useState(false)
 
   useEffect(() => {
+    if (!id || !/^\d+$/.test(id)) { setNotFound(true); setLoading(false); return }
     Promise.all([api.get(`/clientes/${id}`), api.get(`/clientes/${id}/api-keys`)])
       .then(([c, k]) => { setCliente(c.data); setApiKeys(k.data) })
+      .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
   }, [id])
 
@@ -53,7 +56,16 @@ export default function ClienteDetail() {
       <Loader2 size={22} style={{ animation: 'spin 1s linear infinite', color: 'var(--text-3)' }} />
     </div>
   )
-  if (!cliente) return null
+
+  if (notFound || !cliente) return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 80, gap: 12 }}>
+      <AlertCircle size={28} strokeWidth={1.5} style={{ color: 'var(--text-3)' }} />
+      <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-1)' }}>Empresa no encontrada</div>
+      <button className="btn-ghost" onClick={() => navigate('/clientes')}>
+        <ArrowLeft size={12} strokeWidth={1.75} /> Volver a clientes
+      </button>
+    </div>
+  )
 
   const TABS: { id: Tab; label: string }[] = [
     { id: 'general',   label: 'General' },
